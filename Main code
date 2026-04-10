@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Mood Jukebox</title>
+    <script src="https://cdn.jsdelivr.net/npm/sentiment@5.0.2/build/index.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #121212; color: white; padding: 50px; }
+        .container { max-width: 600px; margin: auto; background: #1e1e1e; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h1 { font-size: 2rem; margin-bottom: 10px; }
+        #mood-display { font-size: 1.5rem; font-weight: bold; margin: 20px 0; color: #1db954; }
+        #song-recommendation { font-style: italic; font-size: 1.2rem; margin-bottom: 20px; display: block; }
+        button { background: #1db954; border: none; padding: 12px 24px; color: white; border-radius: 25px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:hover { background: #1ed760; transform: scale(1.05); }
+        .news-list { text-align: left; font-size: 0.8rem; opacity: 0.6; margin-top: 20px; max-height: 150px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>World Mood Jukebox</h1>
+    <p>Analyzing global news to find the right vibe...</p>
+    
+    <div id="mood-display">Detecting world vibe...</div>
+    <div id="song-recommendation"></div>
+    
+    <button onclick="getWorldMood()">Refresh World Vibe</button>
+
+    <div class="news-list" id="news-log"></div>
+</div>
+
+<script>
+    // Replace with your actual NewsAPI key
+    const API_KEY = 'YOUR_NEWS_API_KEY'; 
+    const sentiment = new Sentiment();
+
+    async function getWorldMood() {
+        const moodEl = document.getElementById('mood-display');
+        const songEl = document.getElementById('song-recommendation');
+        const logEl = document.getElementById('news-log');
+        
+        moodEl.innerText = "Reading the room...";
+        logEl.innerHTML = "";
+
+        try {
+            // Fetch top global headlines
+            const response = await fetch(`https://newsapi.org/v2/top-headlines?language=en&apiKey=${API_KEY}`);
+            const data = await response.json();
+            
+            if (!data.articles) throw new Error("Could not fetch news.");
+
+            let totalScore = 0;
+            data.articles.forEach(article => {
+                const result = sentiment.analyze(article.title);
+                totalScore += result.score;
+                
+                // Add to visible log
+                const item = document.createElement('p');
+                item.textContent = `• ${article.title}`;
+                logEl.appendChild(item);
+            });
+
+            const avgScore = totalScore / data.articles.length;
+            updateUI(avgScore);
+
+        } catch (error) {
+            moodEl.innerText = "The world is silent (Error)";
+            console.error(error);
+        }
+    }
+
+    function updateUI(score) {
+        const moodEl = document.getElementById('mood-display');
+        const songEl = document.getElementById('song-recommendation');
+
+        // Logic to determine song based on score
+        if (score > 0.5) {
+            moodEl.innerText = "The world is feeling GREAT! ☀️";
+            moodEl.style.color = "#1db954";
+            songEl.innerText = "Suggested: 'Happy' - Pharrell Williams";
+        } else if (score < -0.5) {
+            moodEl.innerText = "The world is a bit heavy today. 🌧️";
+            moodEl.style.color = "#ff4b2b";
+            songEl.innerText = "Suggested: 'Everybody Hurts' - R.E.M.";
+        } else {
+            moodEl.innerText = "The world is feeling neutral. ☁️";
+            moodEl.style.color = "#b3b3b3";
+            songEl.innerText = "Suggested: 'Dreams' - Fleetwood Mac";
+        }
+    }
+
+    // Run on load
+    getWorldMood();
+</script>
+
+</body>
+</html>
